@@ -380,6 +380,21 @@
     .btn-use:hover {
       background: #358aa3;
     }
+    .btn-edit {
+      background: #f0f6fa;
+      border: 1px solid #c3dae5;
+      color: #1e6a84;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 40px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: 0.1s;
+    }
+    .btn-edit:hover {
+      background: #d7e9f2;
+    }
     .btn-delete {
       background: none;
       border: none;
@@ -553,7 +568,7 @@
       <div class="empty-message">暂无药品，请添加</div>
     </div>
   </div>
-  <div class="footer-note">取用时输入数量并点击「记录使用」，余量自动更新</div>
+  <div class="footer-note">「记录使用」扣减余量 · 「修改数量」直接设定余量</div>
 </div>
 
 <!-- Toast 提示 -->
@@ -660,7 +675,7 @@
       return result;
     }
 
-    // ---------- 渲染药品列表（带筛选 + 搜索） ----------
+    // ---------- 渲染药品列表（带筛选 + 搜索 + 修改数量） ----------
     function renderMedicineList() {
       const container = document.getElementById('medicineListContainer');
       const countSpan = document.getElementById('medicineCount');
@@ -746,7 +761,7 @@
               <div class="medicine-details">
                 <div class="detail-item">👥 <strong>适用：</strong>${escapeHtml(med.audience) || '未填写'}</div>
                 <div class="detail-item">📅 <strong>过期：</strong>${expiryDisplay}</div>
-                <div class="detail-item">📦 <strong>余量：</strong><span class="${quantityClass}">${med.quantity}</span></div>
+                <div class="detail-item">📦 <strong>余量：</strong><span class="${quantityClass}" id="qty-${med.id}">${med.quantity}</span></div>
               </div>
               <div class="medicine-actions">
                 <div class="use-control">
@@ -754,6 +769,7 @@
                   <input type="number" class="use-amount" min="1" value="1" step="1" data-id="${med.id}">
                   <button class="btn-use" data-id="${med.id}">记录使用</button>
                 </div>
+                <button class="btn-edit" data-id="${med.id}">✏️ 修改数量</button>
                 <button class="btn-delete" data-id="${med.id}" title="删除药品">🗑️</button>
               </div>
             </div>
@@ -793,6 +809,46 @@
           useMedicine(id, amount);
         });
       });
+
+      // 绑定「修改数量」
+      container.querySelectorAll('.btn-edit').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const id = e.currentTarget.dataset.id;
+          editQuantity(id);
+        });
+      });
+    }
+
+    // 修改数量（直接设定余量）
+    function editQuantity(id) {
+      const med = medicines.find(m => m.id === id);
+      if (!med) return;
+
+      const current = med.quantity;
+      const input = prompt(`修改「${med.name}」的当前余量：`, current);
+      if (input === null) return; // 用户取消
+
+      const trimmed = input.trim();
+      if (trimmed === '') {
+        showToast('请输入数量');
+        return;
+      }
+
+      const newQty = Number(trimmed);
+      if (!Number.isInteger(newQty) || newQty < 0) {
+        showToast('请输入0或正整数');
+        return;
+      }
+
+      if (newQty === current) {
+        showToast('数量未变化');
+        return;
+      }
+
+      med.quantity = newQty;
+      saveMedicines(medicines);
+      renderMedicineList();
+      showToast(`「${med.name}」余量已改为 ${newQty}`);
     }
 
     // 记录使用
@@ -1005,13 +1061,11 @@
       const clearBtn = document.getElementById('clearSearchBtn');
       if (!searchInput) return;
 
-      // 输入时实时搜索（防抖 200ms 可选，这里直接实时）
       searchInput.addEventListener('input', (e) => {
         currentSearch = e.target.value;
         renderMedicineList();
       });
 
-      // 清除搜索
       if (clearBtn) {
         clearBtn.addEventListener('click', () => {
           currentSearch = '';
@@ -1022,7 +1076,6 @@
         });
       }
 
-      // 按 Esc 清除搜索（桌面端）
       searchInput.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
           currentSearch = '';
