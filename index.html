@@ -125,6 +125,11 @@
       grid-template-columns: 1fr 1fr;
       gap: 10px;
     }
+    .row-3col {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: 10px;
+    }
     .btn-primary {
       background: #1f7a99;
       border: none;
@@ -471,6 +476,9 @@
       .row-2col {
         grid-template-columns: 1fr;
       }
+      .row-3col {
+        grid-template-columns: 1fr 1fr;
+      }
       .medicine-actions {
         flex-direction: column;
         align-items: stretch;
@@ -503,25 +511,32 @@
       </div>
       <div class="row-2col">
         <div class="input-group">
-          <label>适用人群</label>
-          <input type="text" id="audienceInput" placeholder="例如：成人 / 儿童" maxlength="30">
-        </div>
-        <div class="input-group">
           <label>分组 *</label>
           <select id="groupSelect">
-            <option value="大人">👨 大人</option>
             <option value="小孩">🧒 小孩</option>
+            <option value="大人">👨 大人</option>
           </select>
         </div>
-      </div>
-      <div class="row-2col">
         <div class="input-group">
           <label>过期时间 *</label>
           <input type="date" id="expiryInput" required>
         </div>
+      </div>
+      <div class="row-3col">
         <div class="input-group">
           <label>当前余量 *</label>
           <input type="number" id="quantityInput" min="0" step="1" value="1" required>
+        </div>
+        <div class="input-group">
+          <label>单位 *</label>
+          <select id="unitSelect">
+            <option value="颗">颗</option>
+            <option value="ml">ml</option>
+            <option value="片">片</option>
+            <option value="袋">袋</option>
+            <option value="支">支</option>
+            <option value="瓶">瓶</option>
+          </select>
         </div>
       </div>
       <button type="submit" class="btn-primary">📥 保存药品</button>
@@ -551,7 +566,7 @@
     <!-- 搜索框 -->
     <div class="search-box">
       <span class="search-icon">🔍</span>
-      <input type="search" id="searchInput" placeholder="搜索药品名称或适用人群..." autocomplete="off">
+      <input type="search" id="searchInput" placeholder="搜索药品名称..." autocomplete="off">
       <button class="clear-search hidden" id="clearSearchBtn" type="button" title="清除搜索">✕</button>
     </div>
 
@@ -576,13 +591,14 @@
 
 <script>
   (function() {
-    const STORAGE_KEY = 'home_medicine_manager_v2';
+    const STORAGE_KEY = 'home_medicine_manager_v3';
 
+    // 默认数据：移除 audience，增加 unit；默认分组改为小孩
     const defaultMedicines = [
-      { id: 'med1', name: '布洛芬缓释胶囊', audience: '成人，12岁以上', group: '大人', expiry: '2026-12-31', quantity: 12 },
-      { id: 'med2', name: '小儿氨酚黄那敏颗粒', audience: '儿童 (1-12岁)', group: '小孩', expiry: '2025-08-15', quantity: 8 },
-      { id: 'med3', name: '创可贴', audience: '所有人群', group: '大人', expiry: '2027-05-20', quantity: 20 },
-      { id: 'med4', name: '美林布洛芬混悬液', audience: '婴幼儿', group: '小孩', expiry: '2025-11-01', quantity: 5 }
+      { id: 'med1', name: '布洛芬缓释胶囊', group: '大人', expiry: '2026-12-31', quantity: 12, unit: '颗' },
+      { id: 'med2', name: '小儿氨酚黄那敏颗粒', group: '小孩', expiry: '2025-08-15', quantity: 8, unit: '袋' },
+      { id: 'med3', name: '创可贴', group: '大人', expiry: '2027-05-20', quantity: 20, unit: '片' },
+      { id: 'med4', name: '美林布洛芬混悬液', group: '小孩', expiry: '2025-11-01', quantity: 5, unit: 'ml' }
     ];
 
     function loadMedicines() {
@@ -590,7 +606,14 @@
       if (stored) {
         try {
           const parsed = JSON.parse(stored);
-          if (Array.isArray(parsed)) return parsed;
+          if (Array.isArray(parsed)) {
+            // 兼容旧数据：如果旧数据没有 unit，补上默认值；没有 group 补 '小孩'
+            return parsed.map(item => ({
+              ...item,
+              group: item.group || '小孩',
+              unit: item.unit || '颗'
+            }));
+          }
         } catch (e) { console.warn('解析存储失败'); }
       }
       return JSON.parse(JSON.stringify(defaultMedicines));
@@ -653,29 +676,27 @@
       }
     }
 
-    // 根据搜索和筛选获取过滤后的药品
+    // 根据搜索和筛选获取过滤后的药品（搜索仅按名称）
     function getFilteredMedicines() {
       let result = medicines;
 
       // 分组筛选
       if (currentFilter !== '全部') {
-        result = result.filter(med => (med.group || '大人') === currentFilter);
+        result = result.filter(med => (med.group || '小孩') === currentFilter);
       }
 
-      // 搜索过滤（名称或适用人群，不区分大小写）
+      // 搜索过滤（仅药品名称，不区分大小写）
       if (currentSearch.trim() !== '') {
         const keyword = currentSearch.trim().toLowerCase();
         result = result.filter(med => {
-          const nameMatch = (med.name || '').toLowerCase().includes(keyword);
-          const audienceMatch = (med.audience || '').toLowerCase().includes(keyword);
-          return nameMatch || audienceMatch;
+          return (med.name || '').toLowerCase().includes(keyword);
         });
       }
 
       return result;
     }
 
-    // ---------- 渲染药品列表（带筛选 + 搜索 + 修改数量） ----------
+    // ---------- 渲染药品列表 ----------
     function renderMedicineList() {
       const container = document.getElementById('medicineListContainer');
       const countSpan = document.getElementById('medicineCount');
@@ -684,7 +705,6 @@
 
       const filtered = getFilteredMedicines();
 
-      // 显示搜索结果信息
       if (resultInfo) {
         if (currentSearch.trim() !== '') {
           resultInfo.textContent = `搜索 "${currentSearch.trim()}" 找到 ${filtered.length} 个结果`;
@@ -694,7 +714,6 @@
         }
       }
 
-      // 更新清除按钮
       updateClearButton();
 
       if (filtered.length === 0) {
@@ -714,7 +733,7 @@
       // 按分组归类
       const groups = {};
       filtered.forEach(med => {
-        const g = med.group || '大人';
+        const g = med.group || '小孩';
         if (!groups[g]) groups[g] = [];
         groups[g].push(med);
       });
@@ -751,6 +770,7 @@
           const expired = isExpired(med.expiry);
           const expiryDisplay = formatDate(med.expiry);
           const quantityClass = med.quantity <= 0 ? 'stock-zero' : '';
+          const unit = med.unit || '颗';
 
           html += `
             <div class="medicine-item" data-id="${med.id}">
@@ -759,9 +779,8 @@
                 ${expired ? '<span class="expiry-warning">⚠️ 已过期</span>' : ''}
               </div>
               <div class="medicine-details">
-                <div class="detail-item">👥 <strong>适用：</strong>${escapeHtml(med.audience) || '未填写'}</div>
                 <div class="detail-item">📅 <strong>过期：</strong>${expiryDisplay}</div>
-                <div class="detail-item">📦 <strong>余量：</strong><span class="${quantityClass}" id="qty-${med.id}">${med.quantity}</span></div>
+                <div class="detail-item">📦 <strong>余量：</strong><span class="${quantityClass}">${med.quantity} ${escapeHtml(unit)}</span></div>
               </div>
               <div class="medicine-actions">
                 <div class="use-control">
@@ -825,8 +844,8 @@
       if (!med) return;
 
       const current = med.quantity;
-      const input = prompt(`修改「${med.name}」的当前余量：`, current);
-      if (input === null) return; // 用户取消
+      const input = prompt(`修改「${med.name}」的当前余量（单位：${med.unit || '颗'}）：`, current);
+      if (input === null) return;
 
       const trimmed = input.trim();
       if (trimmed === '') {
@@ -848,7 +867,7 @@
       med.quantity = newQty;
       saveMedicines(medicines);
       renderMedicineList();
-      showToast(`「${med.name}」余量已改为 ${newQty}`);
+      showToast(`「${med.name}」余量已改为 ${newQty} ${med.unit || '颗'}`);
     }
 
     // 记录使用
@@ -864,7 +883,7 @@
 
       const newQuantity = med.quantity - amount;
       if (newQuantity < 0) {
-        if (!confirm(`使用数量超过当前余量（${med.quantity}），是否继续？\n余量将变为0。`)) {
+        if (!confirm(`使用数量超过当前余量（${med.quantity} ${med.unit || '颗'}），是否继续？\n余量将变为0。`)) {
           return;
         }
         med.quantity = 0;
@@ -874,7 +893,7 @@
 
       saveMedicines(medicines);
       renderMedicineList();
-      showToast(`已记录使用 ${amount}，余量更新为 ${med.quantity}`);
+      showToast(`已记录使用 ${amount}，余量更新为 ${med.quantity} ${med.unit || '颗'}`);
       if (med.quantity === 0) showToast(`⚠️ ${med.name} 已用完`);
     }
 
@@ -883,10 +902,10 @@
       event.preventDefault();
 
       const nameInput = document.getElementById('nameInput');
-      const audienceInput = document.getElementById('audienceInput');
       const groupSelect = document.getElementById('groupSelect');
       const expiryInput = document.getElementById('expiryInput');
       const quantityInput = document.getElementById('quantityInput');
+      const unitSelect = document.getElementById('unitSelect');
 
       const name = nameInput.value.trim();
       if (!name) { showToast('请填写药品名称'); return; }
@@ -897,16 +916,16 @@
       let quantity = parseInt(quantityInput.value, 10);
       if (isNaN(quantity) || quantity < 0) { showToast('余量必须为0或正整数'); return; }
 
-      const audience = audienceInput.value.trim();
       const group = groupSelect.value;
+      const unit = unitSelect.value;
 
       const newMed = {
         id: generateId(),
         name: name,
-        audience: audience || '未填写',
         group: group,
         expiry: expiry,
-        quantity: quantity
+        quantity: quantity,
+        unit: unit
       };
 
       medicines.push(newMed);
@@ -921,9 +940,7 @@
       // 如果当前有搜索词且新药品不匹配，清空搜索以便看到新药品
       if (currentSearch.trim() !== '') {
         const keyword = currentSearch.trim().toLowerCase();
-        const nameMatch = name.toLowerCase().includes(keyword);
-        const audienceMatch = (audience || '').toLowerCase().includes(keyword);
-        if (!nameMatch && !audienceMatch) {
+        if (!name.toLowerCase().includes(keyword)) {
           currentSearch = '';
           document.getElementById('searchInput').value = '';
         }
@@ -931,12 +948,15 @@
 
       renderMedicineList();
 
+      // 清空名称，保留分组和单位方便连续添加
       nameInput.value = '';
-      audienceInput.value = '';
+      // 过期时间默认设为明天
       const tomorrow = new Date();
       tomorrow.setDate(tomorrow.getDate() + 1);
       expiryInput.value = tomorrow.toISOString().split('T')[0];
       quantityInput.value = 1;
+      // 分组默认小孩（已经选中，无需重置）
+      // 单位保留用户选择
 
       showToast('药品已添加');
       nameInput.focus();
@@ -945,11 +965,12 @@
     // 重置表单
     function resetForm() {
       document.getElementById('nameInput').value = '';
-      document.getElementById('audienceInput').value = '';
       const tomorrow = new Date();
       tomorrow.setDate(tomorrow.getDate() + 1);
       document.getElementById('expiryInput').value = tomorrow.toISOString().split('T')[0];
       document.getElementById('quantityInput').value = 1;
+      document.getElementById('groupSelect').value = '小孩';
+      document.getElementById('unitSelect').value = '颗';
     }
 
     // ---------- 导出备份 ----------
@@ -1005,15 +1026,14 @@
           const normalized = imported.map(item => ({
             id: item.id || generateId(),
             name: item.name || '未命名',
-            audience: item.audience || '未填写',
-            group: item.group || '大人',
+            group: item.group || '小孩',           // 默认小孩
             expiry: item.expiry || '2099-12-31',
-            quantity: typeof item.quantity === 'number' ? item.quantity : 1
+            quantity: typeof item.quantity === 'number' ? item.quantity : 1,
+            unit: item.unit || '颗'                 // 默认颗
           }));
 
           medicines = normalized;
           saveMedicines(medicines);
-          // 导入后重置筛选和搜索
           currentFilter = '全部';
           currentSearch = '';
           document.getElementById('searchInput').value = '';
