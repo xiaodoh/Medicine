@@ -173,11 +173,11 @@
       margin-top: 6px;
     }
 
-    /* 筛选栏样式 */
+    /* 筛选栏 + 搜索 */
     .filter-bar {
       display: flex;
       gap: 8px;
-      margin-bottom: 16px;
+      margin-bottom: 12px;
       background: #e9f3f8;
       padding: 6px;
       border-radius: 50px;
@@ -207,6 +207,61 @@
     }
     .filter-btn:hover:not(.active) {
       background: rgba(255, 255, 255, 0.5);
+    }
+
+    /* 搜索框 */
+    .search-box {
+      display: flex;
+      align-items: center;
+      background: #f9fdfe;
+      border: 1px solid #cde0e8;
+      border-radius: 50px;
+      padding: 4px 4px 4px 16px;
+      margin-bottom: 16px;
+      transition: 0.2s;
+    }
+    .search-box:focus-within {
+      border-color: #2e8fb0;
+      box-shadow: 0 0 0 3px rgba(46, 143, 176, 0.15);
+    }
+    .search-box input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      font-size: 0.95rem;
+      padding: 10px 0;
+      outline: none;
+      color: #1a2e3b;
+    }
+    .search-box input::placeholder {
+      color: #9bb7c4;
+    }
+    .search-box .search-icon {
+      font-size: 1.1rem;
+      color: #6f9aab;
+      padding: 0 8px 0 0;
+    }
+    .search-box .clear-search {
+      background: #dceaf2;
+      border: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      font-size: 0.9rem;
+      color: #3d6f84;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-right: 6px;
+      transition: 0.1s;
+      flex-shrink: 0;
+    }
+    .search-box .clear-search:hover {
+      background: #c3dde9;
+    }
+    .search-box .clear-search.hidden {
+      display: none;
     }
 
     .medicine-list {
@@ -391,6 +446,12 @@
     .hidden-file {
       display: none;
     }
+    .search-result-info {
+      font-size: 0.8rem;
+      color: #6b94a5;
+      margin-bottom: 8px;
+      padding-left: 4px;
+    }
     @media (max-width: 380px) {
       .row-2col {
         grid-template-columns: 1fr;
@@ -465,11 +526,18 @@
     </div>
   </div>
 
-  <!-- 药品列表卡片（带筛选栏） -->
+  <!-- 药品列表卡片（带筛选栏 + 搜索框） -->
   <div class="card" style="padding-bottom: 12px;">
     <div class="card-title">
       📋 我的药品
       <span class="count-badge" id="medicineCount">0</span>
+    </div>
+
+    <!-- 搜索框 -->
+    <div class="search-box">
+      <span class="search-icon">🔍</span>
+      <input type="search" id="searchInput" placeholder="搜索药品名称或适用人群..." autocomplete="off">
+      <button class="clear-search hidden" id="clearSearchBtn" type="button" title="清除搜索">✕</button>
     </div>
 
     <!-- 筛选栏 -->
@@ -478,6 +546,8 @@
       <button class="filter-btn" data-filter="大人">👨 大人</button>
       <button class="filter-btn" data-filter="小孩">🧒 小孩</button>
     </div>
+
+    <div id="searchResultInfo" class="search-result-info hidden"></div>
 
     <div id="medicineListContainer" class="medicine-list">
       <div class="empty-message">暂无药品，请添加</div>
@@ -519,6 +589,8 @@
 
     // 当前筛选状态：'全部' | '大人' | '小孩'
     let currentFilter = '全部';
+    // 当前搜索关键词
+    let currentSearch = '';
 
     function generateId() {
       return Date.now() + '-' + Math.random().toString(36).substring(2, 8);
@@ -555,21 +627,70 @@
       toast._timer = setTimeout(() => { toast.classList.remove('show'); }, 2000);
     }
 
-    // ---------- 渲染药品列表（带筛选） ----------
+    // 更新搜索清除按钮的可见性
+    function updateClearButton() {
+      const clearBtn = document.getElementById('clearSearchBtn');
+      if (!clearBtn) return;
+      if (currentSearch.length > 0) {
+        clearBtn.classList.remove('hidden');
+      } else {
+        clearBtn.classList.add('hidden');
+      }
+    }
+
+    // 根据搜索和筛选获取过滤后的药品
+    function getFilteredMedicines() {
+      let result = medicines;
+
+      // 分组筛选
+      if (currentFilter !== '全部') {
+        result = result.filter(med => (med.group || '大人') === currentFilter);
+      }
+
+      // 搜索过滤（名称或适用人群，不区分大小写）
+      if (currentSearch.trim() !== '') {
+        const keyword = currentSearch.trim().toLowerCase();
+        result = result.filter(med => {
+          const nameMatch = (med.name || '').toLowerCase().includes(keyword);
+          const audienceMatch = (med.audience || '').toLowerCase().includes(keyword);
+          return nameMatch || audienceMatch;
+        });
+      }
+
+      return result;
+    }
+
+    // ---------- 渲染药品列表（带筛选 + 搜索） ----------
     function renderMedicineList() {
       const container = document.getElementById('medicineListContainer');
       const countSpan = document.getElementById('medicineCount');
+      const resultInfo = document.getElementById('searchResultInfo');
       if (!container) return;
 
-      // 根据当前筛选过滤
-      const filtered = currentFilter === '全部'
-        ? medicines
-        : medicines.filter(med => (med.group || '大人') === currentFilter);
+      const filtered = getFilteredMedicines();
+
+      // 显示搜索结果信息
+      if (resultInfo) {
+        if (currentSearch.trim() !== '') {
+          resultInfo.textContent = `搜索 "${currentSearch.trim()}" 找到 ${filtered.length} 个结果`;
+          resultInfo.classList.remove('hidden');
+        } else {
+          resultInfo.classList.add('hidden');
+        }
+      }
+
+      // 更新清除按钮
+      updateClearButton();
 
       if (filtered.length === 0) {
-        const emptyMsg = currentFilter === '全部'
-          ? '📭 还没有药品，添加第一个吧'
-          : `📭 当前分组（${currentFilter}）下暂无药品`;
+        let emptyMsg;
+        if (currentSearch.trim() !== '') {
+          emptyMsg = `🔍 没有找到与 "${escapeHtml(currentSearch.trim())}" 相关的药品`;
+        } else if (currentFilter !== '全部') {
+          emptyMsg = `📭 当前分组（${currentFilter}）下暂无药品`;
+        } else {
+          emptyMsg = '📭 还没有药品，添加第一个吧';
+        }
         container.innerHTML = `<div class="empty-message">${emptyMsg}</div>`;
         if (countSpan) countSpan.textContent = medicines.length;
         return;
@@ -604,7 +725,6 @@
         });
 
         const icon = groupName === '小孩' ? '🧒' : (groupName === '大人' ? '👨' : '📦');
-        // 当筛选为“全部”时显示分组标题；筛选特定分组时标题可省略（但保留也不影响）
         if (currentFilter === '全部') {
           html += `<div class="group-section">`;
           html += `<div class="group-label">${icon} ${escapeHtml(groupName)}</div>`;
@@ -742,6 +862,17 @@
         updateFilterButtons();
       }
 
+      // 如果当前有搜索词且新药品不匹配，清空搜索以便看到新药品
+      if (currentSearch.trim() !== '') {
+        const keyword = currentSearch.trim().toLowerCase();
+        const nameMatch = name.toLowerCase().includes(keyword);
+        const audienceMatch = (audience || '').toLowerCase().includes(keyword);
+        if (!nameMatch && !audienceMatch) {
+          currentSearch = '';
+          document.getElementById('searchInput').value = '';
+        }
+      }
+
       renderMedicineList();
 
       nameInput.value = '';
@@ -826,9 +957,12 @@
 
           medicines = normalized;
           saveMedicines(medicines);
-          // 导入后重置筛选为全部
+          // 导入后重置筛选和搜索
           currentFilter = '全部';
+          currentSearch = '';
+          document.getElementById('searchInput').value = '';
           updateFilterButtons();
+          updateClearButton();
           renderMedicineList();
           showToast(`成功导入 ${medicines.length} 种药品`);
 
@@ -865,6 +999,40 @@
       });
     }
 
+    // ---------- 搜索 ----------
+    function initSearch() {
+      const searchInput = document.getElementById('searchInput');
+      const clearBtn = document.getElementById('clearSearchBtn');
+      if (!searchInput) return;
+
+      // 输入时实时搜索（防抖 200ms 可选，这里直接实时）
+      searchInput.addEventListener('input', (e) => {
+        currentSearch = e.target.value;
+        renderMedicineList();
+      });
+
+      // 清除搜索
+      if (clearBtn) {
+        clearBtn.addEventListener('click', () => {
+          currentSearch = '';
+          searchInput.value = '';
+          updateClearButton();
+          renderMedicineList();
+          searchInput.focus();
+        });
+      }
+
+      // 按 Esc 清除搜索（桌面端）
+      searchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          currentSearch = '';
+          searchInput.value = '';
+          updateClearButton();
+          renderMedicineList();
+        }
+      });
+    }
+
     // ---------- 初始化 ----------
     function init() {
       const tomorrow = new Date();
@@ -884,6 +1052,7 @@
       document.getElementById('importFileInput').addEventListener('change', handleImportFile);
 
       initFilter();
+      initSearch();
       updateFilterButtons();
 
       // 防止 iOS 双击缩放
