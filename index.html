@@ -172,6 +172,43 @@
       gap: 10px;
       margin-top: 6px;
     }
+
+    /* 筛选栏样式 */
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      background: #e9f3f8;
+      padding: 6px;
+      border-radius: 50px;
+      border: 1px solid #cde0e8;
+    }
+    .filter-btn {
+      flex: 1;
+      background: transparent;
+      border: none;
+      padding: 10px 8px;
+      border-radius: 40px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: #2a6076;
+      cursor: pointer;
+      transition: 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .filter-btn.active {
+      background: white;
+      color: #0b3f53;
+      font-weight: 600;
+      box-shadow: 0 2px 8px rgba(0, 40, 60, 0.1);
+    }
+    .filter-btn:hover:not(.active) {
+      background: rgba(255, 255, 255, 0.5);
+    }
+
     .medicine-list {
       display: flex;
       flex-direction: column;
@@ -365,6 +402,10 @@
       .use-control {
         justify-content: space-between;
       }
+      .filter-btn {
+        font-size: 0.8rem;
+        padding: 8px 4px;
+      }
     }
   </style>
 </head>
@@ -424,12 +465,20 @@
     </div>
   </div>
 
-  <!-- 药品列表卡片 -->
+  <!-- 药品列表卡片（带筛选栏） -->
   <div class="card" style="padding-bottom: 12px;">
     <div class="card-title">
       📋 我的药品
       <span class="count-badge" id="medicineCount">0</span>
     </div>
+
+    <!-- 筛选栏 -->
+    <div class="filter-bar" id="filterBar">
+      <button class="filter-btn active" data-filter="全部">📦 全部</button>
+      <button class="filter-btn" data-filter="大人">👨 大人</button>
+      <button class="filter-btn" data-filter="小孩">🧒 小孩</button>
+    </div>
+
     <div id="medicineListContainer" class="medicine-list">
       <div class="empty-message">暂无药品，请添加</div>
     </div>
@@ -442,67 +491,35 @@
 
 <script>
   (function() {
-    // ---------- 存储键名 ----------
     const STORAGE_KEY = 'home_medicine_manager_v2';
 
-    // 默认示例数据（首次使用展示，包含分组）
     const defaultMedicines = [
-      {
-        id: 'med1',
-        name: '布洛芬缓释胶囊',
-        audience: '成人，12岁以上',
-        group: '大人',
-        expiry: '2026-12-31',
-        quantity: 12
-      },
-      {
-        id: 'med2',
-        name: '小儿氨酚黄那敏颗粒',
-        audience: '儿童 (1-12岁)',
-        group: '小孩',
-        expiry: '2025-08-15',
-        quantity: 8
-      },
-      {
-        id: 'med3',
-        name: '创可贴',
-        audience: '所有人群',
-        group: '大人',
-        expiry: '2027-05-20',
-        quantity: 20
-      },
-      {
-        id: 'med4',
-        name: '美林布洛芬混悬液',
-        audience: '婴幼儿',
-        group: '小孩',
-        expiry: '2025-11-01',
-        quantity: 5
-      }
+      { id: 'med1', name: '布洛芬缓释胶囊', audience: '成人，12岁以上', group: '大人', expiry: '2026-12-31', quantity: 12 },
+      { id: 'med2', name: '小儿氨酚黄那敏颗粒', audience: '儿童 (1-12岁)', group: '小孩', expiry: '2025-08-15', quantity: 8 },
+      { id: 'med3', name: '创可贴', audience: '所有人群', group: '大人', expiry: '2027-05-20', quantity: 20 },
+      { id: 'med4', name: '美林布洛芬混悬液', audience: '婴幼儿', group: '小孩', expiry: '2025-11-01', quantity: 5 }
     ];
 
-    // ---------- 读取/保存 ----------
     function loadMedicines() {
       const stored = localStorage.getItem(STORAGE_KEY);
       if (stored) {
         try {
           const parsed = JSON.parse(stored);
           if (Array.isArray(parsed)) return parsed;
-        } catch (e) {
-          console.warn('解析存储失败，使用默认数据');
-        }
+        } catch (e) { console.warn('解析存储失败'); }
       }
-      return JSON.parse(JSON.stringify(defaultMedicines)); // 深拷贝
+      return JSON.parse(JSON.stringify(defaultMedicines));
     }
 
     function saveMedicines(medicines) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(medicines));
     }
 
-    // 全局药品数组
     let medicines = loadMedicines();
 
-    // ---------- 工具函数 ----------
+    // 当前筛选状态：'全部' | '大人' | '小孩'
+    let currentFilter = '全部';
+
     function generateId() {
       return Date.now() + '-' + Math.random().toString(36).substring(2, 8);
     }
@@ -530,34 +547,38 @@
       return div.innerHTML;
     }
 
-    // Toast 提示
     function showToast(message) {
       const toast = document.getElementById('toast');
       toast.textContent = message;
       toast.classList.add('show');
       clearTimeout(toast._timer);
-      toast._timer = setTimeout(() => {
-        toast.classList.remove('show');
-      }, 2000);
+      toast._timer = setTimeout(() => { toast.classList.remove('show'); }, 2000);
     }
 
-    // ---------- 渲染药品列表（带分组） ----------
+    // ---------- 渲染药品列表（带筛选） ----------
     function renderMedicineList() {
       const container = document.getElementById('medicineListContainer');
       const countSpan = document.getElementById('medicineCount');
-
       if (!container) return;
 
-      if (medicines.length === 0) {
-        container.innerHTML = `<div class="empty-message">📭 还没有药品，添加第一个吧</div>`;
-        if (countSpan) countSpan.textContent = '0';
+      // 根据当前筛选过滤
+      const filtered = currentFilter === '全部'
+        ? medicines
+        : medicines.filter(med => (med.group || '大人') === currentFilter);
+
+      if (filtered.length === 0) {
+        const emptyMsg = currentFilter === '全部'
+          ? '📭 还没有药品，添加第一个吧'
+          : `📭 当前分组（${currentFilter}）下暂无药品`;
+        container.innerHTML = `<div class="empty-message">${emptyMsg}</div>`;
+        if (countSpan) countSpan.textContent = medicines.length;
         return;
       }
 
       // 按分组归类
       const groups = {};
-      medicines.forEach(med => {
-        const g = med.group || '大人'; // 兼容旧数据
+      filtered.forEach(med => {
+        const g = med.group || '大人';
         if (!groups[g]) groups[g] = [];
         groups[g].push(med);
       });
@@ -576,17 +597,20 @@
       let html = '';
       sortedGroups.forEach(groupName => {
         const items = groups[groupName];
-        // 组内按过期时间排序
         items.sort((a, b) => {
           const dateA = a.expiry ? new Date(a.expiry) : new Date(9999, 11, 31);
           const dateB = b.expiry ? new Date(b.expiry) : new Date(9999, 11, 31);
           return dateA - dateB;
         });
 
-        // 分组标题
         const icon = groupName === '小孩' ? '🧒' : (groupName === '大人' ? '👨' : '📦');
-        html += `<div class="group-section">`;
-        html += `<div class="group-label">${icon} ${escapeHtml(groupName)}</div>`;
+        // 当筛选为“全部”时显示分组标题；筛选特定分组时标题可省略（但保留也不影响）
+        if (currentFilter === '全部') {
+          html += `<div class="group-section">`;
+          html += `<div class="group-label">${icon} ${escapeHtml(groupName)}</div>`;
+        } else {
+          html += `<div class="group-section">`;
+        }
 
         items.forEach(med => {
           const expired = isExpired(med.expiry);
@@ -675,10 +699,7 @@
       saveMedicines(medicines);
       renderMedicineList();
       showToast(`已记录使用 ${amount}，余量更新为 ${med.quantity}`);
-
-      if (med.quantity === 0) {
-        showToast(`⚠️ ${med.name} 已用完`);
-      }
+      if (med.quantity === 0) showToast(`⚠️ ${med.name} 已用完`);
     }
 
     // 添加药品
@@ -692,22 +713,13 @@
       const quantityInput = document.getElementById('quantityInput');
 
       const name = nameInput.value.trim();
-      if (!name) {
-        showToast('请填写药品名称');
-        return;
-      }
+      if (!name) { showToast('请填写药品名称'); return; }
 
       const expiry = expiryInput.value;
-      if (!expiry) {
-        showToast('请选择过期时间');
-        return;
-      }
+      if (!expiry) { showToast('请选择过期时间'); return; }
 
       let quantity = parseInt(quantityInput.value, 10);
-      if (isNaN(quantity) || quantity < 0) {
-        showToast('余量必须为0或正整数');
-        return;
-      }
+      if (isNaN(quantity) || quantity < 0) { showToast('余量必须为0或正整数'); return; }
 
       const audience = audienceInput.value.trim();
       const group = groupSelect.value;
@@ -723,17 +735,21 @@
 
       medicines.push(newMed);
       saveMedicines(medicines);
+
+      // 如果当前筛选条件不包含新添加的分组，自动切换到该分组以便看到
+      if (currentFilter !== '全部' && currentFilter !== group) {
+        currentFilter = group;
+        updateFilterButtons();
+      }
+
       renderMedicineList();
 
-      // 清空名称和人群
       nameInput.value = '';
       audienceInput.value = '';
-      // 过期时间默认设为明天
       const tomorrow = new Date();
       tomorrow.setDate(tomorrow.getDate() + 1);
       expiryInput.value = tomorrow.toISOString().split('T')[0];
       quantityInput.value = 1;
-      // 保留分组选择，方便连续添加同类
 
       showToast('药品已添加');
       nameInput.focus();
@@ -747,15 +763,11 @@
       tomorrow.setDate(tomorrow.getDate() + 1);
       document.getElementById('expiryInput').value = tomorrow.toISOString().split('T')[0];
       document.getElementById('quantityInput').value = 1;
-      // 分组保持不动
     }
 
     // ---------- 导出备份 ----------
     function exportBackup() {
-      if (medicines.length === 0) {
-        showToast('暂无数据可导出');
-        return;
-      }
+      if (medicines.length === 0) { showToast('暂无数据可导出'); return; }
       const dataStr = JSON.stringify(medicines, null, 2);
       const blob = new Blob([dataStr], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -789,12 +801,8 @@
           const content = e.target.result;
           const imported = JSON.parse(content);
 
-          if (!Array.isArray(imported)) {
-            showToast('文件格式错误：不是药品数组');
-            return;
-          }
+          if (!Array.isArray(imported)) { showToast('文件格式错误：不是药品数组'); return; }
 
-          // 简单校验每项
           for (let i = 0; i < imported.length; i++) {
             const item = imported[i];
             if (!item || typeof item !== 'object' || !item.name) {
@@ -803,14 +811,10 @@
             }
           }
 
-          // 如果当前已有数据，确认覆盖
           if (medicines.length > 0) {
-            if (!confirm(`当前已有 ${medicines.length} 种药品，导入将覆盖现有数据。确定继续？`)) {
-              return;
-            }
+            if (!confirm(`当前已有 ${medicines.length} 种药品，导入将覆盖现有数据。确定继续？`)) return;
           }
 
-          // 确保导入的数据有 group 字段（兼容旧备份）
           const normalized = imported.map(item => ({
             id: item.id || generateId(),
             name: item.name || '未命名',
@@ -822,6 +826,9 @@
 
           medicines = normalized;
           saveMedicines(medicines);
+          // 导入后重置筛选为全部
+          currentFilter = '全部';
+          updateFilterButtons();
           renderMedicineList();
           showToast(`成功导入 ${medicines.length} 种药品`);
 
@@ -829,44 +836,58 @@
           console.error(err);
           showToast('导入失败：文件不是有效的 JSON');
         } finally {
-          // 清空 input 以便再次选择同一文件
           event.target.value = '';
         }
       };
       reader.readAsText(file);
     }
 
+    // ---------- 筛选按钮 ----------
+    function updateFilterButtons() {
+      const filterBtns = document.querySelectorAll('.filter-btn');
+      filterBtns.forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.filter === currentFilter);
+      });
+    }
+
+    function initFilter() {
+      const filterBar = document.getElementById('filterBar');
+      if (!filterBar) return;
+      filterBar.addEventListener('click', (e) => {
+        const btn = e.target.closest('.filter-btn');
+        if (!btn) return;
+        const filter = btn.dataset.filter;
+        if (filter && filter !== currentFilter) {
+          currentFilter = filter;
+          updateFilterButtons();
+          renderMedicineList();
+        }
+      });
+    }
+
     // ---------- 初始化 ----------
     function init() {
-      // 设置默认过期时间为明天
       const tomorrow = new Date();
       tomorrow.setDate(tomorrow.getDate() + 1);
       document.getElementById('expiryInput').value = tomorrow.toISOString().split('T')[0];
 
-      // 首次访问保存默认数据
       if (!localStorage.getItem(STORAGE_KEY)) {
         saveMedicines(medicines);
       }
 
       renderMedicineList();
 
-      // 表单提交
       document.getElementById('medicineForm').addEventListener('submit', addMedicineFromForm);
-
-      // 清空表单
       document.getElementById('resetFormBtn').addEventListener('click', resetForm);
-
-      // 导出
       document.getElementById('exportBackupBtn').addEventListener('click', exportBackup);
-
-      // 导入
       document.getElementById('importBackupBtn').addEventListener('click', triggerImport);
       document.getElementById('importFileInput').addEventListener('change', handleImportFile);
 
+      initFilter();
+      updateFilterButtons();
+
       // 防止 iOS 双击缩放
-      document.addEventListener('gesturestart', function(e) {
-        e.preventDefault();
-      });
+      document.addEventListener('gesturestart', function(e) { e.preventDefault(); });
     }
 
     document.addEventListener('DOMContentLoaded', init);
