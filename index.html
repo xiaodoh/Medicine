@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>家庭药箱 · 大人小孩分组</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+      background: #f5f9fc;
+      padding: 16px 12px 32px;
+      color: #1a2e3b;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .app {
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    h1 {
+      font-size: 1.7rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      color: #0b3b4f;
+      flex-wrap: wrap;
+    }
+    h1 span {
+      background: #d0e8f2;
+      border-radius: 30px;
+      padding: 4px 12px;
+      font-size: 0.8rem;
+      font-weight: 400;
+      color: #1e5f77;
+    }
+    .subhead {
+      font-size: 0.9rem;
+      color: #3e5e6d;
+      margin-bottom: 18px;
+      border-left: 4px solid #7fc1d9;
+      padding-left: 12px;
+      background: #e4f1f7;
+      border-radius: 0 8px 8px 0;
+      line-height: 1.4;
+      padding: 8px 12px;
+    }
+    .card {
+      background: white;
+      border-radius: 24px;
+      padding: 18px 16px;
+      box-shadow: 0 8px 18px rgba(0, 40, 60, 0.06);
+      margin-bottom: 20px;
+      border: 1px solid #d9eaf2;
+    }
+    .card-title {
+      font-weight: 600;
+      font-size: 1.15rem;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #14576b;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .card-title button {
+      background: #dff0f7;
+      border: none;
+      font-size: 0.85rem;
+      padding: 6px 14px;
+      border-radius: 40px;
+      color: #14576b;
+      font-weight: 500;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .card-title button:hover {
+      background: #b8dceb;
+    }
+    .form-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .input-group label {
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: #2f5b6e;
+      margin-left: 4px;
+    }
+    .input-group input, .input-group select {
+      padding: 12px 14px;
+      border-radius: 50px;
+      border: 1px solid #cde0e8;
+      font-size: 1rem;
+      background: #f9fdfe;
+      outline: none;
+      transition: 0.2s;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    .input-group select {
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%232f5b6e' stroke-width='2'><polyline points='6 9 12 15 18 9'/></svg>");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      background-size: 16px;
+    }
+    .input-group input:focus, .input-group select:focus {
+      border-color: #2e8fb0;
+      box-shadow: 0 0 0 3px rgba(46, 143, 176, 0.15);
+    }
+    .row-2col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .btn-primary {
+      background: #1f7a99;
+      border: none;
+      color: white;
+      font-weight: 600;
+      font-size: 1rem;
+      padding: 14px 20px;
+      border-radius: 60px;
+      cursor: pointer;
+      transition: 0.15s;
+      margin-top: 6px;
+      box-shadow: 0 4px 8px rgba(23, 95, 120, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-primary:hover {
+      background: #146580;
+    }
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+    .btn-backup {
+      background: #e2f0f7;
+      border: none;
+      font-weight: 500;
+      padding: 10px 16px;
+      border-radius: 40px;
+      color: #1a5b70;
+      cursor: pointer;
+      font-size: 0.9rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.1s;
+      white-space: nowrap;
+    }
+    .btn-backup:hover {
+      background: #cde5f0;
+    }
+    .backup-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 6px;
+    }
+    .medicine-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .group-label {
+      font-weight: 600;
+      font-size: 1rem;
+      color: #2f6a80;
+      margin: 6px 0 2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .medicine-item {
+      background: #fbfeff;
+      border-radius: 20px;
+      padding: 14px 16px;
+      border: 1px solid #d2e6ef;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
+    }
+    .medicine-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 8px;
+    }
+    .medicine-name {
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: #0b3f53;
+      line-height: 1.3;
+      word-break: break-word;
+    }
+    .badge {
+      background: #e5f1f8;
+      padding: 4px 10px;
+      border-radius: 30px;
+      font-size: 0.7rem;
+      font-weight: 500;
+      color: #1e6a84;
+      white-space: nowrap;
+      margin-left: 8px;
+    }
+    .medicine-details {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      font-size: 0.85rem;
+      color: #346879;
+      margin: 10px 0 12px;
+      background: #ecf6fb;
+      padding: 10px 12px;
+      border-radius: 16px;
+    }
+    .detail-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .detail-item strong {
+      font-weight: 600;
+      color: #1f5569;
+    }
+    .expiry-warning {
+      color: #b13e3e;
+      background: #ffe9e9;
+      padding: 2px 8px;
+      border-radius: 30px;
+      font-size: 0.7rem;
+      font-weight: 600;
+    }
+    .medicine-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 6px;
+    }
+    .use-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: white;
+      border-radius: 40px;
+      border: 1px solid #c3dae5;
+      padding: 4px 6px 4px 12px;
+    }
+    .use-control span {
+      font-size: 0.8rem;
+      color: #2d6278;
+      white-space: nowrap;
+    }
+    .use-control input {
+      width: 60px;
+      padding: 8px 4px;
+      border-radius: 30px;
+      border: 1px solid #bdd7e2;
+      text-align: center;
+      font-size: 0.9rem;
+      background: #f4fbfe;
+    }
+    .btn-use {
+      background: #52a7c0;
+      border: none;
+      color: white;
+      font-weight: 600;
+      padding: 8px 16px;
+      border-radius: 40px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-use:hover {
+      background: #358aa3;
+    }
+    .btn-delete {
+      background: none;
+      border: none;
+      color: #a0b8c4;
+      font-size: 1.2rem;
+      cursor: pointer;
+      padding: 6px 10px;
+      border-radius: 30px;
+    }
+    .btn-delete:hover {
+      color: #c44b4b;
+      background: #ffeded;
+    }
+    .empty-message {
+      text-align: center;
+      padding: 36px 20px;
+      color: #7198a8;
+      background: #e7f2f8;
+      border-radius: 30px;
+      font-size: 1rem;
+      font-weight: 500;
+    }
+    .stock-zero {
+      color: #b85e5e;
+      font-weight: 600;
+    }
+    .footer-note {
+      text-align: center;
+      font-size: 0.7rem;
+      color: #7f9ba8;
+      margin-top: 10px;
+    }
+    .count-badge {
+      background: #d9eef8;
+      border-radius: 40px;
+      padding: 2px 10px;
+      font-size: 0.8rem;
+      color: #1a5e76;
+      margin-left: 8px;
+    }
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e3f4e;
+      color: white;
+      padding: 12px 24px;
+      border-radius: 60px;
+      font-size: 0.9rem;
+      z-index: 999;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.2);
+      opacity: 0;
+      transition: opacity 0.25s;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .toast.show {
+      opacity: 1;
+    }
+    .group-section {
+      margin-bottom: 6px;
+    }
+    .hidden-file {
+      display: none;
+    }
+    @media (max-width: 380px) {
+      .row-2col {
+        grid-template-columns: 1fr;
+      }
+      .medicine-actions {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .use-control {
+        justify-content: space-between;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <h1>💊 家庭小药箱 <span>大人 · 小孩</span></h1>
+  <div class="subhead">记录药品 · 余量追踪 · 分组管理 · 导出备份</div>
+
+  <!-- 添加药品卡片 -->
+  <div class="card">
+    <div class="card-title">
+      ➕ 添加新药品
+      <button id="resetFormBtn" type="button">清空</button>
+    </div>
+    <form id="medicineForm" class="form-grid">
+      <div class="input-group">
+        <label>药品名称 *</label>
+        <input type="text" id="nameInput" placeholder="例如：布洛芬混悬液" required maxlength="40">
+      </div>
+      <div class="row-2col">
+        <div class="input-group">
+          <label>适用人群</label>
+          <input type="text" id="audienceInput" placeholder="例如：成人 / 儿童" maxlength="30">
+        </div>
+        <div class="input-group">
+          <label>分组 *</label>
+          <select id="groupSelect">
+            <option value="大人">👨 大人</option>
+            <option value="小孩">🧒 小孩</option>
+          </select>
+        </div>
+      </div>
+      <div class="row-2col">
+        <div class="input-group">
+          <label>过期时间 *</label>
+          <input type="date" id="expiryInput" required>
+        </div>
+        <div class="input-group">
+          <label>当前余量 *</label>
+          <input type="number" id="quantityInput" min="0" step="1" value="1" required>
+        </div>
+      </div>
+      <button type="submit" class="btn-primary">📥 保存药品</button>
+    </form>
+  </div>
+
+  <!-- 备份恢复卡片 -->
+  <div class="card" style="padding-bottom: 16px;">
+    <div class="card-title">💾 数据备份与恢复</div>
+    <div class="backup-bar">
+      <button id="exportBackupBtn" class="btn-backup">📤 导出备份</button>
+      <button id="importBackupBtn" class="btn-backup">📥 导入恢复</button>
+      <input type="file" id="importFileInput" class="hidden-file" accept=".json,application/json">
+    </div>
+    <div style="font-size:0.75rem; color:#7f9ba8; margin-top:10px; padding:0 4px;">
+      导出为 JSON 文件，建议保存到「文件」App 或 iCloud Drive。若浏览器数据被清除，可通过「导入恢复」重新载入。
+    </div>
+  </div>
+
+  <!-- 药品列表卡片 -->
+  <div class="card" style="padding-bottom: 12px;">
+    <div class="card-title">
+      📋 我的药品
+      <span class="count-badge" id="medicineCount">0</span>
+    </div>
+    <div id="medicineListContainer" class="medicine-list">
+      <div class="empty-message">暂无药品，请添加</div>
+    </div>
+  </div>
+  <div class="footer-note">取用时输入数量并点击「记录使用」，余量自动更新</div>
+</div>
+
+<!-- Toast 提示 -->
+<div id="toast" class="toast"></div>
+
+<script>
+  (function() {
+    // ---------- 存储键名 ----------
+    const STORAGE_KEY = 'home_medicine_manager_v2';
+
+    // 默认示例数据（首次使用展示，包含分组）
+    const defaultMedicines = [
+      {
+        id: 'med1',
+        name: '布洛芬缓释胶囊',
+        audience: '成人，12岁以上',
+        group: '大人',
+        expiry: '2026-12-31',
+        quantity: 12
+      },
+      {
+        id: 'med2',
+        name: '小儿氨酚黄那敏颗粒',
+        audience: '儿童 (1-12岁)',
+        group: '小孩',
+        expiry: '2025-08-15',
+        quantity: 8
+      },
+      {
+        id: 'med3',
+        name: '创可贴',
+        audience: '所有人群',
+        group: '大人',
+        expiry: '2027-05-20',
+        quantity: 20
+      },
+      {
+        id: 'med4',
+        name: '美林布洛芬混悬液',
+        audience: '婴幼儿',
+        group: '小孩',
+        expiry: '2025-11-01',
+        quantity: 5
+      }
+    ];
+
+    // ---------- 读取/保存 ----------
+    function loadMedicines() {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored) {
+        try {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed)) return parsed;
+        } catch (e) {
+          console.warn('解析存储失败，使用默认数据');
+        }
+      }
+      return JSON.parse(JSON.stringify(defaultMedicines)); // 深拷贝
+    }
+
+    function saveMedicines(medicines) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(medicines));
+    }
+
+    // 全局药品数组
+    let medicines = loadMedicines();
+
+    // ---------- 工具函数 ----------
+    function generateId() {
+      return Date.now() + '-' + Math.random().toString(36).substring(2, 8);
+    }
+
+    function isExpired(expiryDateStr) {
+      if (!expiryDateStr) return false;
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const expiry = new Date(expiryDateStr);
+      if (isNaN(expiry.getTime())) return false;
+      return expiry < today;
+    }
+
+    function formatDate(dateStr) {
+      if (!dateStr) return '未设置';
+      const d = new Date(dateStr);
+      if (isNaN(d.getTime())) return dateStr;
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function escapeHtml(text) {
+      if (!text) return '';
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // Toast 提示
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 2000);
+    }
+
+    // ---------- 渲染药品列表（带分组） ----------
+    function renderMedicineList() {
+      const container = document.getElementById('medicineListContainer');
+      const countSpan = document.getElementById('medicineCount');
+
+      if (!container) return;
+
+      if (medicines.length === 0) {
+        container.innerHTML = `<div class="empty-message">📭 还没有药品，添加第一个吧</div>`;
+        if (countSpan) countSpan.textContent = '0';
+        return;
+      }
+
+      // 按分组归类
+      const groups = {};
+      medicines.forEach(med => {
+        const g = med.group || '大人'; // 兼容旧数据
+        if (!groups[g]) groups[g] = [];
+        groups[g].push(med);
+      });
+
+      // 排序：大人在前，小孩在后；同组内按过期时间升序
+      const groupOrder = ['大人', '小孩'];
+      const sortedGroups = Object.keys(groups).sort((a, b) => {
+        const ia = groupOrder.indexOf(a);
+        const ib = groupOrder.indexOf(b);
+        if (ia === -1 && ib === -1) return a.localeCompare(b);
+        if (ia === -1) return 1;
+        if (ib === -1) return -1;
+        return ia - ib;
+      });
+
+      let html = '';
+      sortedGroups.forEach(groupName => {
+        const items = groups[groupName];
+        // 组内按过期时间排序
+        items.sort((a, b) => {
+          const dateA = a.expiry ? new Date(a.expiry) : new Date(9999, 11, 31);
+          const dateB = b.expiry ? new Date(b.expiry) : new Date(9999, 11, 31);
+          return dateA - dateB;
+        });
+
+        // 分组标题
+        const icon = groupName === '小孩' ? '🧒' : (groupName === '大人' ? '👨' : '📦');
+        html += `<div class="group-section">`;
+        html += `<div class="group-label">${icon} ${escapeHtml(groupName)}</div>`;
+
+        items.forEach(med => {
+          const expired = isExpired(med.expiry);
+          const expiryDisplay = formatDate(med.expiry);
+          const quantityClass = med.quantity <= 0 ? 'stock-zero' : '';
+
+          html += `
+            <div class="medicine-item" data-id="${med.id}">
+              <div class="medicine-header">
+                <div class="medicine-name">${escapeHtml(med.name)}</div>
+                ${expired ? '<span class="expiry-warning">⚠️ 已过期</span>' : ''}
+              </div>
+              <div class="medicine-details">
+                <div class="detail-item">👥 <strong>适用：</strong>${escapeHtml(med.audience) || '未填写'}</div>
+                <div class="detail-item">📅 <strong>过期：</strong>${expiryDisplay}</div>
+                <div class="detail-item">📦 <strong>余量：</strong><span class="${quantityClass}">${med.quantity}</span></div>
+              </div>
+              <div class="medicine-actions">
+                <div class="use-control">
+                  <span>使用</span>
+                  <input type="number" class="use-amount" min="1" value="1" step="1" data-id="${med.id}">
+                  <button class="btn-use" data-id="${med.id}">记录使用</button>
+                </div>
+                <button class="btn-delete" data-id="${med.id}" title="删除药品">🗑️</button>
+              </div>
+            </div>
+          `;
+        });
+
+        html += `</div>`;
+      });
+
+      container.innerHTML = html;
+      if (countSpan) countSpan.textContent = medicines.length;
+
+      // 绑定删除
+      container.querySelectorAll('.btn-delete').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const id = e.currentTarget.dataset.id;
+          if (confirm('确定要删除这个药品吗？')) {
+            medicines = medicines.filter(m => m.id !== id);
+            saveMedicines(medicines);
+            renderMedicineList();
+            showToast('已删除');
+          }
+        });
+      });
+
+      // 绑定使用
+      container.querySelectorAll('.btn-use').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const id = e.currentTarget.dataset.id;
+          const input = document.querySelector(`.use-amount[data-id="${id}"]`);
+          if (!input) return;
+          let amount = parseInt(input.value, 10);
+          if (isNaN(amount) || amount <= 0) {
+            showToast('请输入大于0的数量');
+            return;
+          }
+          useMedicine(id, amount);
+        });
+      });
+    }
+
+    // 记录使用
+    function useMedicine(id, amount) {
+      const medIndex = medicines.findIndex(m => m.id === id);
+      if (medIndex === -1) return;
+
+      const med = medicines[medIndex];
+      if (med.quantity <= 0) {
+        showToast('该药品余量为0，无法使用');
+        return;
+      }
+
+      const newQuantity = med.quantity - amount;
+      if (newQuantity < 0) {
+        if (!confirm(`使用数量超过当前余量（${med.quantity}），是否继续？\n余量将变为0。`)) {
+          return;
+        }
+        med.quantity = 0;
+      } else {
+        med.quantity = newQuantity;
+      }
+
+      saveMedicines(medicines);
+      renderMedicineList();
+      showToast(`已记录使用 ${amount}，余量更新为 ${med.quantity}`);
+
+      if (med.quantity === 0) {
+        showToast(`⚠️ ${med.name} 已用完`);
+      }
+    }
+
+    // 添加药品
+    function addMedicineFromForm(event) {
+      event.preventDefault();
+
+      const nameInput = document.getElementById('nameInput');
+      const audienceInput = document.getElementById('audienceInput');
+      const groupSelect = document.getElementById('groupSelect');
+      const expiryInput = document.getElementById('expiryInput');
+      const quantityInput = document.getElementById('quantityInput');
+
+      const name = nameInput.value.trim();
+      if (!name) {
+        showToast('请填写药品名称');
+        return;
+      }
+
+      const expiry = expiryInput.value;
+      if (!expiry) {
+        showToast('请选择过期时间');
+        return;
+      }
+
+      let quantity = parseInt(quantityInput.value, 10);
+      if (isNaN(quantity) || quantity < 0) {
+        showToast('余量必须为0或正整数');
+        return;
+      }
+
+      const audience = audienceInput.value.trim();
+      const group = groupSelect.value;
+
+      const newMed = {
+        id: generateId(),
+        name: name,
+        audience: audience || '未填写',
+        group: group,
+        expiry: expiry,
+        quantity: quantity
+      };
+
+      medicines.push(newMed);
+      saveMedicines(medicines);
+      renderMedicineList();
+
+      // 清空名称和人群
+      nameInput.value = '';
+      audienceInput.value = '';
+      // 过期时间默认设为明天
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      expiryInput.value = tomorrow.toISOString().split('T')[0];
+      quantityInput.value = 1;
+      // 保留分组选择，方便连续添加同类
+
+      showToast('药品已添加');
+      nameInput.focus();
+    }
+
+    // 重置表单
+    function resetForm() {
+      document.getElementById('nameInput').value = '';
+      document.getElementById('audienceInput').value = '';
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      document.getElementById('expiryInput').value = tomorrow.toISOString().split('T')[0];
+      document.getElementById('quantityInput').value = 1;
+      // 分组保持不动
+    }
+
+    // ---------- 导出备份 ----------
+    function exportBackup() {
+      if (medicines.length === 0) {
+        showToast('暂无数据可导出');
+        return;
+      }
+      const dataStr = JSON.stringify(medicines, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const now = new Date();
+      const datePart = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+      const filename = `药品备份_${datePart}.json`;
+
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showToast(`已导出 ${medicines.length} 种药品`);
+    }
+
+    // ---------- 导入恢复 ----------
+    function triggerImport() {
+      document.getElementById('importFileInput').click();
+    }
+
+    function handleImportFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const content = e.target.result;
+          const imported = JSON.parse(content);
+
+          if (!Array.isArray(imported)) {
+            showToast('文件格式错误：不是药品数组');
+            return;
+          }
+
+          // 简单校验每项
+          for (let i = 0; i < imported.length; i++) {
+            const item = imported[i];
+            if (!item || typeof item !== 'object' || !item.name) {
+              showToast('文件格式错误：缺少必要字段');
+              return;
+            }
+          }
+
+          // 如果当前已有数据，确认覆盖
+          if (medicines.length > 0) {
+            if (!confirm(`当前已有 ${medicines.length} 种药品，导入将覆盖现有数据。确定继续？`)) {
+              return;
+            }
+          }
+
+          // 确保导入的数据有 group 字段（兼容旧备份）
+          const normalized = imported.map(item => ({
+            id: item.id || generateId(),
+            name: item.name || '未命名',
+            audience: item.audience || '未填写',
+            group: item.group || '大人',
+            expiry: item.expiry || '2099-12-31',
+            quantity: typeof item.quantity === 'number' ? item.quantity : 1
+          }));
+
+          medicines = normalized;
+          saveMedicines(medicines);
+          renderMedicineList();
+          showToast(`成功导入 ${medicines.length} 种药品`);
+
+        } catch (err) {
+          console.error(err);
+          showToast('导入失败：文件不是有效的 JSON');
+        } finally {
+          // 清空 input 以便再次选择同一文件
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // ---------- 初始化 ----------
+    function init() {
+      // 设置默认过期时间为明天
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      document.getElementById('expiryInput').value = tomorrow.toISOString().split('T')[0];
+
+      // 首次访问保存默认数据
+      if (!localStorage.getItem(STORAGE_KEY)) {
+        saveMedicines(medicines);
+      }
+
+      renderMedicineList();
+
+      // 表单提交
+      document.getElementById('medicineForm').addEventListener('submit', addMedicineFromForm);
+
+      // 清空表单
+      document.getElementById('resetFormBtn').addEventListener('click', resetForm);
+
+      // 导出
+      document.getElementById('exportBackupBtn').addEventListener('click', exportBackup);
+
+      // 导入
+      document.getElementById('importBackupBtn').addEventListener('click', triggerImport);
+      document.getElementById('importFileInput').addEventListener('change', handleImportFile);
+
+      // 防止 iOS 双击缩放
+      document.addEventListener('gesturestart', function(e) {
+        e.preventDefault();
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+  })();
+</script>
+</body>
+</html>
