@@ -194,6 +194,7 @@
       font-size: 0.9rem;
       font-weight: 500;
       line-height: 1.4;
+      flex-wrap: wrap;
     }
     .alert-item.expired {
       background: #ffe9e9;
@@ -214,12 +215,32 @@
       font-size: 1.2rem;
       flex-shrink: 0;
     }
+    .alert-content {
+      flex: 1;
+      min-width: 200px;
+    }
+    .btn-clean-expired {
+      background: #b13e3e;
+      color: white;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 30px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: 0.1s;
+      flex-shrink: 0;
+    }
+    .btn-clean-expired:hover {
+      background: #8f2f2f;
+    }
 
-    /* 筛选栏 + 搜索 */
+    /* 筛选栏 + 排序 */
     .filter-bar {
       display: flex;
       gap: 8px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       background: #e9f3f8;
       padding: 6px;
       border-radius: 50px;
@@ -249,6 +270,40 @@
     }
     .filter-btn:hover:not(.active) {
       background: rgba(255, 255, 255, 0.5);
+    }
+
+    /* 排序栏 */
+    .sort-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+      padding: 0 4px;
+    }
+    .sort-bar label {
+      font-size: 0.8rem;
+      color: #5a8296;
+      white-space: nowrap;
+    }
+    .sort-bar select {
+      flex: 1;
+      padding: 8px 14px;
+      border-radius: 40px;
+      border: 1px solid #cde0e8;
+      font-size: 0.85rem;
+      background: #f9fdfe;
+      color: #1a2e3b;
+      outline: none;
+      -webkit-appearance: none;
+      appearance: none;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%232f5b6e' stroke-width='2'><polyline points='6 9 12 15 18 9'/></svg>");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      background-size: 14px;
+    }
+    .sort-bar select:focus {
+      border-color: #2e8fb0;
+      box-shadow: 0 0 0 3px rgba(46, 143, 176, 0.12);
     }
 
     /* 搜索框 */
@@ -533,6 +588,77 @@
       padding-left: 4px;
     }
 
+    /* 使用记录日志 */
+    .log-section {
+      margin-top: 8px;
+    }
+    .log-toggle {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #eef6fa;
+      border: 1px solid #d2e6ef;
+      border-radius: 16px;
+      padding: 12px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #2f6a80;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .log-toggle:hover {
+      background: #e2f0f7;
+    }
+    .log-toggle .arrow {
+      font-size: 0.8rem;
+      transition: transform 0.2s;
+    }
+    .log-toggle.open .arrow {
+      transform: rotate(180deg);
+    }
+    .log-list {
+      display: none;
+      margin-top: 10px;
+      padding: 0 4px;
+    }
+    .log-list.open {
+      display: block;
+    }
+    .log-entry {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-bottom: 1px solid #e5f0f6;
+      font-size: 0.83rem;
+      color: #346879;
+    }
+    .log-entry:last-child {
+      border-bottom: none;
+    }
+    .log-entry .log-time {
+      color: #7f9ba8;
+      font-size: 0.75rem;
+      white-space: nowrap;
+    }
+    .log-entry .log-detail {
+      flex: 1;
+      text-align: left;
+    }
+    .log-entry .log-amount {
+      font-weight: 600;
+      color: #b13e3e;
+      white-space: nowrap;
+    }
+    .log-empty {
+      text-align: center;
+      padding: 20px;
+      color: #9bb7c4;
+      font-size: 0.85rem;
+    }
+
     /* 编辑弹窗 */
     .modal-overlay {
       position: fixed;
@@ -678,12 +804,13 @@
   <div class="card" style="padding-bottom: 16px;">
     <div class="card-title">💾 数据备份与恢复</div>
     <div class="backup-bar">
-      <button id="exportBackupBtn" class="btn-backup">📤 导出备份</button>
+      <button id="exportBackupBtn" class="btn-backup">📤 导出 JSON</button>
+      <button id="exportCsvBtn" class="btn-backup">📊 导出 CSV</button>
       <button id="importBackupBtn" class="btn-backup">📥 导入恢复</button>
       <input type="file" id="importFileInput" class="hidden-file" accept=".json,application/json">
     </div>
     <div style="font-size:0.75rem; color:#7f9ba8; margin-top:10px; padding:0 4px;">
-      导出为 JSON 文件，建议保存到「文件」App 或 iCloud Drive。若浏览器数据被清除，可通过「导入恢复」重新载入。
+      JSON 用于完整恢复；CSV 可用 Excel/Numbers 打开查看。建议保存到「文件」App 或 iCloud Drive。
     </div>
   </div>
 
@@ -706,10 +833,28 @@
       <button class="filter-btn" data-filter="小孩">🧒 小孩</button>
     </div>
 
+    <div class="sort-bar">
+      <label>排序：</label>
+      <select id="sortSelect">
+        <option value="expiry">按过期时间（近→远）</option>
+        <option value="quantity">按余量（少→多）</option>
+        <option value="name">按名称（A→Z）</option>
+      </select>
+    </div>
+
     <div id="searchResultInfo" class="search-result-info hidden"></div>
 
     <div id="medicineListContainer" class="medicine-list">
       <div class="empty-message">暂无药品，请添加</div>
+    </div>
+
+    <!-- 使用记录日志 -->
+    <div class="log-section">
+      <button class="log-toggle" id="logToggle">
+        <span>📜 最近使用记录</span>
+        <span class="arrow">▼</span>
+      </button>
+      <div class="log-list" id="logList"></div>
     </div>
   </div>
   <div class="footer-note">「记录使用」扣减余量 · 「编辑」修改全部信息</div>
@@ -769,6 +914,8 @@
 <script>
   (function() {
     const STORAGE_KEY = 'home_medicine_manager_v3';
+    const LOG_KEY = 'home_medicine_usage_log_v1';
+    const MAX_LOG_ENTRIES = 100;
 
     const defaultMedicines = [
       { id: 'med1', name: '布洛芬缓释胶囊', group: '大人', expiry: '2026-12-31', quantity: 12, unit: '颗' },
@@ -777,18 +924,16 @@
       { id: 'med4', name: '美林布洛芬混悬液', group: '小孩', expiry: '2025-11-01', quantity: 5, unit: 'ml' }
     ];
 
-    // 低库存阈值（含）：余量 <= 3 视为库存不足
     const LOW_STOCK_THRESHOLD = 3;
-    // 临期天数阈值：30 天内过期视为临期
     const EXPIRING_DAYS = 30;
 
+    // ---------- 药品数据 ----------
     function loadMedicines() {
       const stored = localStorage.getItem(STORAGE_KEY);
       if (stored) {
         try {
           const parsed = JSON.parse(stored);
           if (Array.isArray(parsed)) {
-            // 兼容旧数据：补齐 group/unit
             return parsed.map(item => ({
               ...item,
               group: item.group || '小孩',
@@ -806,9 +951,29 @@
 
     let medicines = loadMedicines();
 
+    // ---------- 使用记录 ----------
+    function loadUsageLog() {
+      const stored = localStorage.getItem(LOG_KEY);
+      if (stored) {
+        try {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed)) return parsed;
+        } catch (e) { /* ignore */ }
+      }
+      return [];
+    }
+
+    function saveUsageLog(log) {
+      localStorage.setItem(LOG_KEY, JSON.stringify(log));
+    }
+
+    let usageLog = loadUsageLog();
+
     let currentFilter = '全部';
     let currentSearch = '';
+    let currentSort = 'expiry';
 
+    // ---------- 工具函数 ----------
     function generateId() {
       return Date.now() + '-' + Math.random().toString(36).substring(2, 8);
     }
@@ -822,14 +987,13 @@
       return expiry < today;
     }
 
-    // 是否临期（未过期且 30 天内到期）
     function isExpiringSoon(expiryDateStr) {
       if (!expiryDateStr) return false;
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       const expiry = new Date(expiryDateStr);
       if (isNaN(expiry.getTime())) return false;
-      if (expiry < today) return false; // 已过期不算临期
+      if (expiry < today) return false;
       const diffDays = Math.ceil((expiry - today) / (1000 * 60 * 60 * 24));
       return diffDays <= EXPIRING_DAYS;
     }
@@ -839,6 +1003,13 @@
       const d = new Date(dateStr);
       if (isNaN(d.getTime())) return dateStr;
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function formatDateTime(isoStr) {
+      if (!isoStr) return '';
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return isoStr;
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
     }
 
     function escapeHtml(text) {
@@ -866,7 +1037,7 @@
       }
     }
 
-    // ---------- 顶部提醒汇总 ----------
+    // ---------- 顶部提醒汇总（含一键清理过期） ----------
     function renderAlertSummary() {
       const container = document.getElementById('alertSummary');
       if (!container) return;
@@ -883,7 +1054,8 @@
         const more = expiredList.length > 3 ? ` 等 ${expiredList.length} 种` : '';
         html += `<div class="alert-item expired">
           <span class="alert-icon">⚠️</span>
-          <span><strong>已过期：</strong>${escapeHtml(names)}${more}。请及时清理。</span>
+          <span class="alert-content"><strong>已过期：</strong>${escapeHtml(names)}${more}。请及时清理。</span>
+          <button class="btn-clean-expired" id="cleanExpiredBtn">一键清理</button>
         </div>`;
       }
 
@@ -892,7 +1064,7 @@
         const more = expiringList.length > 3 ? ` 等 ${expiringList.length} 种` : '';
         html += `<div class="alert-item expiring">
           <span class="alert-icon">⏰</span>
-          <span><strong>${EXPIRING_DAYS} 天内到期：</strong>${escapeHtml(names)}${more}。请尽快使用。</span>
+          <span class="alert-content"><strong>${EXPIRING_DAYS} 天内到期：</strong>${escapeHtml(names)}${more}。</span>
         </div>`;
       }
 
@@ -901,21 +1073,42 @@
         const more = zeroStockList.length > 3 ? ` 等 ${zeroStockList.length} 种` : '';
         html += `<div class="alert-item lowstock">
           <span class="alert-icon">📭</span>
-          <span><strong>已用完：</strong>${escapeHtml(names)}${more}。建议补充。</span>
+          <span class="alert-content"><strong>已用完：</strong>${escapeHtml(names)}${more}。建议补充。</span>
         </div>`;
       } else if (lowStockList.length > 0) {
         const names = lowStockList.slice(0, 3).map(m => m.name).join('、');
         const more = lowStockList.length > 3 ? ` 等 ${lowStockList.length} 种` : '';
         html += `<div class="alert-item lowstock">
           <span class="alert-icon">📉</span>
-          <span><strong>库存不足（≤${LOW_STOCK_THRESHOLD}）：</strong>${escapeHtml(names)}${more}。建议补充。</span>
+          <span class="alert-content"><strong>库存不足（≤${LOW_STOCK_THRESHOLD}）：</strong>${escapeHtml(names)}${more}。建议补充。</span>
         </div>`;
       }
 
       container.innerHTML = html;
+
+      const cleanBtn = document.getElementById('cleanExpiredBtn');
+      if (cleanBtn) {
+        cleanBtn.addEventListener('click', cleanExpiredMedicines);
+      }
     }
 
-    // ---------- 过滤 ----------
+    // 一键清理已过期药品
+    function cleanExpiredMedicines() {
+      const expiredList = medicines.filter(m => isExpired(m.expiry));
+      if (expiredList.length === 0) return;
+
+      const names = expiredList.map(m => m.name).join('、');
+      if (!confirm(`确定要删除以下 ${expiredList.length} 种已过期药品吗？\n\n${names}\n\n此操作不可撤销。`)) {
+        return;
+      }
+
+      medicines = medicines.filter(m => !isExpired(m.expiry));
+      saveMedicines(medicines);
+      renderMedicineList();
+      showToast(`已清理 ${expiredList.length} 种过期药品`);
+    }
+
+    // ---------- 过滤 + 排序 ----------
     function getFilteredMedicines() {
       let result = medicines;
 
@@ -931,9 +1124,31 @@
       return result;
     }
 
+    // 组内排序比较函数
+    function getSortComparator() {
+      if (currentSort === 'quantity') {
+        return (a, b) => {
+          const qa = a.quantity ?? 0;
+          const qb = b.quantity ?? 0;
+          if (qa !== qb) return qa - qb; // 少→多
+          return (a.name || '').localeCompare(b.name || '');
+        };
+      }
+      if (currentSort === 'name') {
+        return (a, b) => (a.name || '').localeCompare(b.name || '');
+      }
+      // 默认按过期时间近→远
+      return (a, b) => {
+        const dateA = a.expiry ? new Date(a.expiry) : new Date(9999, 11, 31);
+        const dateB = b.expiry ? new Date(b.expiry) : new Date(9999, 11, 31);
+        return dateA - dateB;
+      };
+    }
+
     // ---------- 渲染药品列表 ----------
     function renderMedicineList() {
       renderAlertSummary();
+      renderUsageLog();
 
       const container = document.getElementById('medicineListContainer');
       const countSpan = document.getElementById('medicineCount');
@@ -984,14 +1199,12 @@
         return ia - ib;
       });
 
+      const comparator = getSortComparator();
+
       let html = '';
       sortedGroups.forEach(groupName => {
         const items = groups[groupName];
-        items.sort((a, b) => {
-          const dateA = a.expiry ? new Date(a.expiry) : new Date(9999, 11, 31);
-          const dateB = b.expiry ? new Date(b.expiry) : new Date(9999, 11, 31);
-          return dateA - dateB;
-        });
+        items.sort(comparator);
 
         const icon = groupName === '小孩' ? '🧒' : (groupName === '大人' ? '👨' : '📦');
         if (currentFilter === '全部') {
@@ -1074,13 +1287,49 @@
         });
       });
 
-      // 编辑（打开弹窗）
+      // 编辑
       container.querySelectorAll('.btn-edit').forEach(btn => {
         btn.addEventListener('click', (e) => {
           const id = e.currentTarget.dataset.id;
           openEditModal(id);
         });
       });
+    }
+
+    // ---------- 使用记录日志 ----------
+    function addUsageLogEntry(med, amount) {
+      const entry = {
+        time: new Date().toISOString(),
+        medId: med.id,
+        medName: med.name,
+        amount: amount,
+        unit: med.unit || '颗'
+      };
+      usageLog.unshift(entry);
+      if (usageLog.length > MAX_LOG_ENTRIES) {
+        usageLog = usageLog.slice(0, MAX_LOG_ENTRIES);
+      }
+      saveUsageLog(usageLog);
+    }
+
+    function renderUsageLog() {
+      const list = document.getElementById('logList');
+      if (!list) return;
+
+      if (usageLog.length === 0) {
+        list.innerHTML = `<div class="log-empty">暂无使用记录</div>`;
+        return;
+      }
+
+      let html = '';
+      usageLog.forEach(entry => {
+        html += `<div class="log-entry">
+          <span class="log-time">${formatDateTime(entry.time)}</span>
+          <span class="log-detail">${escapeHtml(entry.medName)}</span>
+          <span class="log-amount">-${entry.amount} ${escapeHtml(entry.unit || '颗')}</span>
+        </div>`;
+      });
+      list.innerHTML = html;
     }
 
     // 记录使用
@@ -1104,6 +1353,7 @@
         med.quantity = newQuantity;
       }
 
+      addUsageLogEntry(med, amount);
       saveMedicines(medicines);
       renderMedicineList();
       showToast(`已记录使用 ${amount}，余量更新为 ${med.quantity} ${med.unit || '颗'}`);
@@ -1145,14 +1395,11 @@
       const quantity = parseInt(document.getElementById('editQuantity').value, 10);
       if (isNaN(quantity) || quantity < 0) { showToast('余量必须为0或正整数'); return; }
 
-      const group = document.getElementById('editGroup').value;
-      const unit = document.getElementById('editUnit').value;
-
       med.name = name;
-      med.group = group;
+      med.group = document.getElementById('editGroup').value;
       med.expiry = expiry;
       med.quantity = quantity;
-      med.unit = unit;
+      med.unit = document.getElementById('editUnit').value;
 
       saveMedicines(medicines);
       closeEditModal();
@@ -1229,7 +1476,7 @@
       document.getElementById('unitSelect').value = '颗';
     }
 
-    // ---------- 导出备份 ----------
+    // ---------- 导出 JSON ----------
     function exportBackup() {
       if (medicines.length === 0) { showToast('暂无数据可导出'); return; }
       const dataStr = JSON.stringify(medicines, null, 2);
@@ -1248,6 +1495,67 @@
       URL.revokeObjectURL(url);
 
       showToast(`已导出 ${medicines.length} 种药品`);
+    }
+
+    // ---------- 导出 CSV ----------
+    function exportCsv() {
+      if (medicines.length === 0) { showToast('暂无数据可导出'); return; }
+
+      // 按当前排序 + 分组顺序导出，方便查看
+      const groupOrder = ['大人', '小孩'];
+      const sorted = [...medicines].sort((a, b) => {
+        const ga = groupOrder.indexOf(a.group || '小孩');
+        const gb = groupOrder.indexOf(b.group || '小孩');
+        if (ga !== gb) return ga - gb;
+        return (a.name || '').localeCompare(b.name || '');
+      });
+
+      const header = ['药品名称', '分组', '过期时间', '当前余量', '单位', '状态'];
+      const rows = sorted.map(med => {
+        let status = '正常';
+        if (isExpired(med.expiry)) status = '已过期';
+        else if (isExpiringSoon(med.expiry)) status = '临期';
+        else if (med.quantity === 0) status = '已用完';
+        else if (med.quantity <= LOW_STOCK_THRESHOLD) status = '库存不足';
+
+        return [
+          med.name || '',
+          med.group || '小孩',
+          med.expiry || '',
+          med.quantity ?? 0,
+          med.unit || '颗',
+          status
+        ];
+      });
+
+      // CSV 转义：字段含逗号、引号、换行时用双引号包裹
+      function escapeCsvField(field) {
+        const s = String(field);
+        if (s.includes(',') || s.includes('"') || s.includes('\n')) {
+          return '"' + s.replace(/"/g, '""') + '"';
+        }
+        return s;
+      }
+
+      const csvLines = [header, ...rows].map(row => row.map(escapeCsvField).join(','));
+      // 加 BOM 防止 Excel 打开中文乱码
+      const csvContent = '\uFEFF' + csvLines.join('\n');
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const now = new Date();
+      const datePart = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+      const filename = `药品清单_${datePart}.csv`;
+
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showToast(`已导出 CSV（${medicines.length} 种药品）`);
     }
 
     // ---------- 导入恢复 ----------
@@ -1331,6 +1639,25 @@
       });
     }
 
+    // ---------- 排序 ----------
+    function initSort() {
+      const sortSelect = document.getElementById('sortSelect');
+      if (!sortSelect) return;
+
+      // 从 localStorage 恢复上次排序偏好（可选，不影响数据兼容）
+      const savedSort = localStorage.getItem('home_medicine_sort_pref');
+      if (savedSort && ['expiry', 'quantity', 'name'].includes(savedSort)) {
+        currentSort = savedSort;
+        sortSelect.value = savedSort;
+      }
+
+      sortSelect.addEventListener('change', (e) => {
+        currentSort = e.target.value;
+        localStorage.setItem('home_medicine_sort_pref', currentSort);
+        renderMedicineList();
+      });
+    }
+
     // ---------- 搜索 ----------
     function initSearch() {
       const searchInput = document.getElementById('searchInput');
@@ -1362,6 +1689,18 @@
       });
     }
 
+    // ---------- 使用记录日志折叠 ----------
+    function initLogToggle() {
+      const toggle = document.getElementById('logToggle');
+      const list = document.getElementById('logList');
+      if (!toggle || !list) return;
+
+      toggle.addEventListener('click', () => {
+        toggle.classList.toggle('open');
+        list.classList.toggle('open');
+      });
+    }
+
     // ---------- 编辑弹窗事件 ----------
     function initEditModal() {
       document.getElementById('editForm').addEventListener('submit', handleEditSubmit);
@@ -1371,7 +1710,6 @@
           closeEditModal();
         }
       });
-      // 点遮罩关闭已处理；再监听 Esc
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && document.getElementById('editModal').classList.contains('show')) {
           closeEditModal();
@@ -1394,11 +1732,14 @@
       document.getElementById('medicineForm').addEventListener('submit', addMedicineFromForm);
       document.getElementById('resetFormBtn').addEventListener('click', resetForm);
       document.getElementById('exportBackupBtn').addEventListener('click', exportBackup);
+      document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
       document.getElementById('importBackupBtn').addEventListener('click', triggerImport);
       document.getElementById('importFileInput').addEventListener('change', handleImportFile);
 
       initFilter();
       initSearch();
+      initSort();
+      initLogToggle();
       initEditModal();
       updateFilterButtons();
 
