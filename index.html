@@ -236,7 +236,7 @@
       background: #8f2f2f;
     }
 
-    /* 筛选栏 + 排序 */
+    /* 筛选栏 */
     .filter-bar {
       display: flex;
       gap: 8px;
@@ -455,6 +455,27 @@
     .detail-item strong {
       font-weight: 600;
       color: #1f5569;
+    }
+    .purpose-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      margin: -4px 0 10px;
+      font-size: 0.85rem;
+      color: #346879;
+      background: #f2f9fd;
+      padding: 8px 12px;
+      border-radius: 14px;
+      line-height: 1.5;
+    }
+    .purpose-row .purpose-label {
+      font-weight: 600;
+      color: #1f5569;
+      flex-shrink: 0;
+    }
+    .purpose-row .purpose-text {
+      word-break: break-word;
+      flex: 1;
     }
     .medicine-actions {
       display: flex;
@@ -752,7 +773,6 @@
   <h1>💊 家庭小药箱 <span>大人 · 小孩</span></h1>
   <div class="subhead">记录药品 · 余量追踪 · 分组管理 · 导出备份</div>
 
-  <!-- 顶部提醒汇总 -->
   <div id="alertSummary" class="alert-summary"></div>
 
   <!-- 添加药品卡片 -->
@@ -765,6 +785,10 @@
       <div class="input-group">
         <label>药品名称 *</label>
         <input type="text" id="nameInput" placeholder="例如：布洛芬混悬液" required maxlength="40">
+      </div>
+      <div class="input-group">
+        <label>药品用途（选填）</label>
+        <input type="text" id="purposeInput" placeholder="例如：退烧、止痛" maxlength="60">
       </div>
       <div class="row-2col">
         <div class="input-group">
@@ -823,7 +847,7 @@
 
     <div class="search-box">
       <span class="search-icon">🔍</span>
-      <input type="search" id="searchInput" placeholder="搜索药品名称..." autocomplete="off">
+      <input type="search" id="searchInput" placeholder="搜索药品名称或用途..." autocomplete="off">
       <button class="clear-search hidden" id="clearSearchBtn" type="button" title="清除搜索">✕</button>
     </div>
 
@@ -869,6 +893,10 @@
       <div class="input-group">
         <label>药品名称 *</label>
         <input type="text" id="editName" required maxlength="40">
+      </div>
+      <div class="input-group">
+        <label>药品用途（选填）</label>
+        <input type="text" id="editPurpose" placeholder="例如：退烧、止痛" maxlength="60">
       </div>
       <div class="row-2col">
         <div class="input-group">
@@ -918,16 +946,16 @@
     const MAX_LOG_ENTRIES = 100;
 
     const defaultMedicines = [
-      { id: 'med1', name: '布洛芬缓释胶囊', group: '大人', expiry: '2026-12-31', quantity: 12, unit: '颗' },
-      { id: 'med2', name: '小儿氨酚黄那敏颗粒', group: '小孩', expiry: '2025-08-15', quantity: 8, unit: '袋' },
-      { id: 'med3', name: '创可贴', group: '大人', expiry: '2027-05-20', quantity: 20, unit: '片' },
-      { id: 'med4', name: '美林布洛芬混悬液', group: '小孩', expiry: '2025-11-01', quantity: 5, unit: 'ml' }
+      { id: 'med1', name: '布洛芬缓释胶囊', purpose: '退烧、止痛', group: '大人', expiry: '2026-12-31', quantity: 12, unit: '颗' },
+      { id: 'med2', name: '小儿氨酚黄那敏颗粒', purpose: '感冒发热', group: '小孩', expiry: '2025-08-15', quantity: 8, unit: '袋' },
+      { id: 'med3', name: '创可贴', purpose: '小伤口止血', group: '大人', expiry: '2027-05-20', quantity: 20, unit: '片' },
+      { id: 'med4', name: '美林布洛芬混悬液', purpose: '退烧', group: '小孩', expiry: '2025-11-01', quantity: 5, unit: 'ml' }
     ];
 
     const LOW_STOCK_THRESHOLD = 3;
     const EXPIRING_DAYS = 30;
 
-    // ---------- 药品数据 ----------
+    // ---------- 药品数据（兼容旧版：自动补 purpose） ----------
     function loadMedicines() {
       const stored = localStorage.getItem(STORAGE_KEY);
       if (stored) {
@@ -937,7 +965,8 @@
             return parsed.map(item => ({
               ...item,
               group: item.group || '小孩',
-              unit: item.unit || '颗'
+              unit: item.unit || '颗',
+              purpose: typeof item.purpose === 'string' ? item.purpose : ''
             }));
           }
         } catch (e) { console.warn('解析存储失败'); }
@@ -1037,7 +1066,7 @@
       }
     }
 
-    // ---------- 顶部提醒汇总（含一键清理过期） ----------
+    // ---------- 顶部提醒汇总 ----------
     function renderAlertSummary() {
       const container = document.getElementById('alertSummary');
       if (!container) return;
@@ -1064,7 +1093,7 @@
         const more = expiringList.length > 3 ? ` 等 ${expiringList.length} 种` : '';
         html += `<div class="alert-item expiring">
           <span class="alert-icon">⏰</span>
-          <span class="alert-content"><strong>${EXPIRING_DAYS} 天内到期：</strong>${escapeHtml(names)}${more}。</span>
+          <span class="alert-content"><strong>${EXPIRING_DAYS} 天内到期：</strong>${escapeHtml(names)}${more}。请尽快使用。</span>
         </div>`;
       }
 
@@ -1092,7 +1121,6 @@
       }
     }
 
-    // 一键清理已过期药品
     function cleanExpiredMedicines() {
       const expiredList = medicines.filter(m => isExpired(m.expiry));
       if (expiredList.length === 0) return;
@@ -1118,26 +1146,28 @@
 
       if (currentSearch.trim() !== '') {
         const keyword = currentSearch.trim().toLowerCase();
-        result = result.filter(med => (med.name || '').toLowerCase().includes(keyword));
+        result = result.filter(med => {
+          const nameMatch = (med.name || '').toLowerCase().includes(keyword);
+          const purposeMatch = (med.purpose || '').toLowerCase().includes(keyword);
+          return nameMatch || purposeMatch;
+        });
       }
 
       return result;
     }
 
-    // 组内排序比较函数
     function getSortComparator() {
       if (currentSort === 'quantity') {
         return (a, b) => {
           const qa = a.quantity ?? 0;
           const qb = b.quantity ?? 0;
-          if (qa !== qb) return qa - qb; // 少→多
+          if (qa !== qb) return qa - qb;
           return (a.name || '').localeCompare(b.name || '');
         };
       }
       if (currentSort === 'name') {
         return (a, b) => (a.name || '').localeCompare(b.name || '');
       }
-      // 默认按过期时间近→远
       return (a, b) => {
         const dateA = a.expiry ? new Date(a.expiry) : new Date(9999, 11, 31);
         const dateB = b.expiry ? new Date(b.expiry) : new Date(9999, 11, 31);
@@ -1145,7 +1175,7 @@
       };
     }
 
-    // ---------- 渲染药品列表 ----------
+    // ---------- 渲染药品列表（含用途显示） ----------
     function renderMedicineList() {
       renderAlertSummary();
       renderUsageLog();
@@ -1219,6 +1249,7 @@
           const expiring = !expired && isExpiringSoon(med.expiry);
           const lowStock = med.quantity <= LOW_STOCK_THRESHOLD;
           const unit = med.unit || '颗';
+          const purpose = med.purpose || '';
 
           let itemClass = 'medicine-item';
           if (expired) itemClass += ' expired-item';
@@ -1230,12 +1261,21 @@
           if (med.quantity === 0) badges += '<span class="lowstock-warning">📭 已用完</span>';
           else if (lowStock) badges += `<span class="lowstock-warning">📉 仅剩 ${med.quantity}</span>`;
 
+          // 用途行：有内容才显示
+          const purposeHtml = purpose
+            ? `<div class="purpose-row">
+                 <span class="purpose-label">💊 用途：</span>
+                 <span class="purpose-text">${escapeHtml(purpose)}</span>
+               </div>`
+            : '';
+
           html += `
             <div class="${itemClass}" data-id="${med.id}">
               <div class="medicine-header">
                 <div class="medicine-name">${escapeHtml(med.name)}</div>
                 <div class="medicine-badges">${badges}</div>
               </div>
+              ${purposeHtml}
               <div class="medicine-details">
                 <div class="detail-item">📅 <strong>过期：</strong>${formatDate(med.expiry)}</div>
                 <div class="detail-item">📦 <strong>余量：</strong><span class="${med.quantity === 0 ? 'stock-zero' : ''}">${med.quantity} ${escapeHtml(unit)}</span></div>
@@ -1360,13 +1400,14 @@
       if (med.quantity === 0) showToast(`⚠️ ${med.name} 已用完`);
     }
 
-    // ---------- 编辑弹窗 ----------
+    // ---------- 编辑弹窗（含用途） ----------
     function openEditModal(id) {
       const med = medicines.find(m => m.id === id);
       if (!med) return;
 
       document.getElementById('editId').value = med.id;
       document.getElementById('editName').value = med.name || '';
+      document.getElementById('editPurpose').value = med.purpose || '';
       document.getElementById('editGroup').value = med.group || '小孩';
       document.getElementById('editExpiry').value = med.expiry || '';
       document.getElementById('editQuantity').value = med.quantity;
@@ -1396,6 +1437,7 @@
       if (isNaN(quantity) || quantity < 0) { showToast('余量必须为0或正整数'); return; }
 
       med.name = name;
+      med.purpose = document.getElementById('editPurpose').value.trim();
       med.group = document.getElementById('editGroup').value;
       med.expiry = expiry;
       med.quantity = quantity;
@@ -1407,11 +1449,12 @@
       showToast('药品信息已更新');
     }
 
-    // 添加药品
+    // 添加药品（含用途）
     function addMedicineFromForm(event) {
       event.preventDefault();
 
       const nameInput = document.getElementById('nameInput');
+      const purposeInput = document.getElementById('purposeInput');
       const groupSelect = document.getElementById('groupSelect');
       const expiryInput = document.getElementById('expiryInput');
       const quantityInput = document.getElementById('quantityInput');
@@ -1426,12 +1469,14 @@
       let quantity = parseInt(quantityInput.value, 10);
       if (isNaN(quantity) || quantity < 0) { showToast('余量必须为0或正整数'); return; }
 
+      const purpose = purposeInput.value.trim();
       const group = groupSelect.value;
       const unit = unitSelect.value;
 
       const newMed = {
         id: generateId(),
         name: name,
+        purpose: purpose,
         group: group,
         expiry: expiry,
         quantity: quantity,
@@ -1448,7 +1493,9 @@
 
       if (currentSearch.trim() !== '') {
         const keyword = currentSearch.trim().toLowerCase();
-        if (!name.toLowerCase().includes(keyword)) {
+        const nameMatch = name.toLowerCase().includes(keyword);
+        const purposeMatch = (purpose || '').toLowerCase().includes(keyword);
+        if (!nameMatch && !purposeMatch) {
           currentSearch = '';
           document.getElementById('searchInput').value = '';
         }
@@ -1457,6 +1504,7 @@
       renderMedicineList();
 
       nameInput.value = '';
+      purposeInput.value = '';
       const tomorrow = new Date();
       tomorrow.setDate(tomorrow.getDate() + 1);
       expiryInput.value = tomorrow.toISOString().split('T')[0];
@@ -1468,6 +1516,7 @@
 
     function resetForm() {
       document.getElementById('nameInput').value = '';
+      document.getElementById('purposeInput').value = '';
       const tomorrow = new Date();
       tomorrow.setDate(tomorrow.getDate() + 1);
       document.getElementById('expiryInput').value = tomorrow.toISOString().split('T')[0];
@@ -1476,7 +1525,7 @@
       document.getElementById('unitSelect').value = '颗';
     }
 
-    // ---------- 导出 JSON ----------
+    // ---------- 导出 JSON（含 purpose） ----------
     function exportBackup() {
       if (medicines.length === 0) { showToast('暂无数据可导出'); return; }
       const dataStr = JSON.stringify(medicines, null, 2);
@@ -1497,11 +1546,10 @@
       showToast(`已导出 ${medicines.length} 种药品`);
     }
 
-    // ---------- 导出 CSV ----------
+    // ---------- 导出 CSV（新增用途列） ----------
     function exportCsv() {
       if (medicines.length === 0) { showToast('暂无数据可导出'); return; }
 
-      // 按当前排序 + 分组顺序导出，方便查看
       const groupOrder = ['大人', '小孩'];
       const sorted = [...medicines].sort((a, b) => {
         const ga = groupOrder.indexOf(a.group || '小孩');
@@ -1510,7 +1558,7 @@
         return (a.name || '').localeCompare(b.name || '');
       });
 
-      const header = ['药品名称', '分组', '过期时间', '当前余量', '单位', '状态'];
+      const header = ['药品名称', '用途', '分组', '过期时间', '当前余量', '单位', '状态'];
       const rows = sorted.map(med => {
         let status = '正常';
         if (isExpired(med.expiry)) status = '已过期';
@@ -1520,6 +1568,7 @@
 
         return [
           med.name || '',
+          med.purpose || '',
           med.group || '小孩',
           med.expiry || '',
           med.quantity ?? 0,
@@ -1528,7 +1577,6 @@
         ];
       });
 
-      // CSV 转义：字段含逗号、引号、换行时用双引号包裹
       function escapeCsvField(field) {
         const s = String(field);
         if (s.includes(',') || s.includes('"') || s.includes('\n')) {
@@ -1538,7 +1586,6 @@
       }
 
       const csvLines = [header, ...rows].map(row => row.map(escapeCsvField).join(','));
-      // 加 BOM 防止 Excel 打开中文乱码
       const csvContent = '\uFEFF' + csvLines.join('\n');
 
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -1558,7 +1605,7 @@
       showToast(`已导出 CSV（${medicines.length} 种药品）`);
     }
 
-    // ---------- 导入恢复 ----------
+    // ---------- 导入恢复（自动补 purpose） ----------
     function triggerImport() {
       document.getElementById('importFileInput').click();
     }
@@ -1590,6 +1637,7 @@
           const normalized = imported.map(item => ({
             id: item.id || generateId(),
             name: item.name || '未命名',
+            purpose: typeof item.purpose === 'string' ? item.purpose : '',
             group: item.group || '小孩',
             expiry: item.expiry || '2099-12-31',
             quantity: typeof item.quantity === 'number' ? item.quantity : 1,
@@ -1644,7 +1692,6 @@
       const sortSelect = document.getElementById('sortSelect');
       if (!sortSelect) return;
 
-      // 从 localStorage 恢复上次排序偏好（可选，不影响数据兼容）
       const savedSort = localStorage.getItem('home_medicine_sort_pref');
       if (savedSort && ['expiry', 'quantity', 'name'].includes(savedSort)) {
         currentSort = savedSort;
@@ -1658,7 +1705,7 @@
       });
     }
 
-    // ---------- 搜索 ----------
+    // ---------- 搜索（名称 + 用途） ----------
     function initSearch() {
       const searchInput = document.getElementById('searchInput');
       const clearBtn = document.getElementById('clearSearchBtn');
